@@ -1,0 +1,14 @@
+[package]
+name = "binary_search_tree"
+version = "0.1.0"
+edition = "2021"
+# `cargo run` runs the quick demo in src/main.rs.
+default-run = "binary_search_tree"
+
+[dependencies]
+# None on purpose: everything here uses only the standard library.
+
+[features]
+# Instructor only: test instructor/bst_solution.rs instead of src/bst.rs.
+#   cargo run --bin test_runner --features solution
+solution = []
