@@ -22,7 +22,7 @@
 //!  Check: cargo run --bin test_runner   (answer y at the end for the bonus tests)
 //! ============================================================================
 
-#![allow(unused)] // hides "unused" warnings while the todo!()s are still here
+#![allow(unused_variables)] // hides warnings about unused variables while the todo!()s are still here
 
 use crate::bst::{Bst, BstNode};
 
@@ -30,22 +30,22 @@ impl Bst {
     /// (word, count) pairs in preorder: node, then left subtree, then right.
     pub fn preorder(&self) -> Vec<(String, usize)> {
         let mut result = Vec::new();
-        preorder_recursive(&self.root, &mut result);
+        Self::preorder_recursive(&self.root, &mut result);
         result
     }
 
     /// (word, count) pairs in postorder: left subtree, then right, then node.
     pub fn postorder(&self) -> Vec<(String, usize)> {
         let mut result = Vec::new();
-        postorder_recursive(&self.root, &mut result);
+        Self::postorder_recursive(&self.root, &mut result);
         result
     }
-}
 
-fn preorder_recursive(node: &Option<Box<BstNode>>, result: &mut Vec<(String, usize)>) {
-    todo!()
-}
+    fn preorder_recursive(node: &Option<Box<BstNode>>, result: &mut Vec<(String, usize)>) {
+        todo!()
+    }
 
-fn postorder_recursive(node: &Option<Box<BstNode>>, result: &mut Vec<(String, usize)>) {
-    todo!()
+    fn postorder_recursive(node: &Option<Box<BstNode>>, result: &mut Vec<(String, usize)>) {
+        todo!()
+    }
 }

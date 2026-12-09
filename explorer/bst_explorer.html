@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BST Explorer: sorted vs shuffled</title>
+<title>BST Explorer: what your code built</title>
 <!--
   Shared by the Python and Rust versions of the BST assignment.
-  Section 1 runs entirely in this page. Section 2 reads your_trees.js, which the
-  test runner (or explore.py / cargo run --bin explore) writes from YOUR tree.
+  Sections 1 and 3 read your_trees.js, which the test runner (or explore.py /
+  cargo run --bin explore) writes from YOUR tree. Section 2 runs entirely in this page.
 -->
 <style>
   :root {
@@ -77,20 +77,32 @@
   details summary { cursor: pointer; color: var(--ink-2); font-size: 14px; margin-top: 8px; }
   canvas { display: block; width: 100%; height: 340px; }
   .notice { border-left: 3px solid var(--s1); padding: 8px 12px; background: var(--chip); border-radius: 6px; }
+  .words { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 8px 0; }
+  .words .arrow { color: var(--ink-2); font-size: 12px; }
+  button.word { font-size: 12px; padding: 2px 7px; border-radius: 6px; }
+  .spot { margin-top: 18px; padding-top: 4px; border-top: 1px solid var(--grid); }
   code { font-family: ui-monospace, Consolas, monospace; font-size: 13px; background: var(--chip);
          padding: 1px 5px; border-radius: 4px; }
 </style>
 </head>
 <body>
 <main>
-  <h1>Binary search trees: sorted vs shuffled</h1>
-  <p class="sub">The same words can build a bushy tree or a long chain. It all depends on the order you insert them.
-     In every drawing here, nodes sit left-to-right in alphabetical order and top-to-bottom by depth.</p>
+  <h1>Binary search trees: what your code built</h1>
+  <p class="sub">First, the trees your insert() built from real texts. Then build trees yourself to see why some branches
+     grew so deep, and what that shape costs as trees grow. In every drawing here, nodes sit left-to-right in
+     alphabetical order and top-to-bottom by depth.</p>
 
-  <!-- ── Section 1: sandbox ─────────────────────────────────────────────── -->
+  <!-- ── Section 1: the student's text trees ───────────────────────────── -->
+  <section class="card" id="yours">
+    <h2>1. What your code built</h2>
+    <div id="textsBody"></div>
+  </section>
+
+  <!-- ── Section 2: sandbox ─────────────────────────────────────────────── -->
   <section class="card" id="sandbox">
-    <h2>1. Build a tree</h2>
-    <p class="sub">Keys are the numbers 1 to <i>n</i>; they compare just like words do. Click any node to watch a search find it.</p>
+    <h2>2. Why so deep? Build a tree</h2>
+    <p class="sub">In section 1, words that arrived in alphabetical order lined up into long branches. Here you choose
+      the order. Keys are the numbers 1 to <i>n</i>; they compare just like words do. Click any node to watch a search find it.</p>
     <div class="row" style="margin-top:12px">
       <label class="ctl">Number of keys <output id="nOut"></output>
         <input id="n" type="range" min="3" max="150" value="31"></label>
@@ -122,10 +134,10 @@
     <svg id="sbChart" role="img" aria-label="Line chart of tree height versus shuffle amount"></svg>
   </section>
 
-  <!-- ── Section 2: student data ────────────────────────────────────────── -->
-  <section class="card" id="yours">
-    <h2>2. Your trees</h2>
-    <div id="yoursBody"></div>
+  <!-- ── Section 3: growth and the crash test ──────────────────────────── -->
+  <section class="card" id="costs">
+    <h2>3. What shape costs</h2>
+    <div id="costsBody"></div>
   </section>
 </main>
 <div id="tip" role="status"></div>
@@ -317,7 +329,7 @@
   }
 
   // ═════════════════════════════════════════════════════════════════════════
-  // Section 1: sandbox
+  // Section 2: sandbox
   // ═════════════════════════════════════════════════════════════════════════
   function rng(seed) {
     return function () {
@@ -452,32 +464,246 @@
   sbOrder();
 
   // ═════════════════════════════════════════════════════════════════════════
-  // Section 2: the student's own trees (from your_trees.js)
+  // Sections 1 and 3: the student's own trees (from your_trees.js)
   // ═════════════════════════════════════════════════════════════════════════
-  const body = $('yoursBody');
+  const textsBody = $('textsBody'), costsBody = $('costsBody');
   const data = window.BST_DATA;
   if (!data) {
-    const n = el('p', 'notice', body);
+    const n = el('p', 'notice', textsBody);
     n.appendChild(document.createTextNode('This section fills in with trees built by your own insert(). Pass the tests, then run '));
     el('code', '', n, 'python explore.py');
     n.appendChild(document.createTextNode(' (Python) or '));
     el('code', '', n, 'cargo run --bin explore');
-    n.appendChild(document.createTextNode(' (Rust), and reload this page.'));
+    n.appendChild(document.createTextNode(' (Rust), and reload this page. Meanwhile, section 2 works right away.'));
+    el('p', 'notice', costsBody, 'This section also fills in from your own insert(), once the explorer data has been written.');
     return;
   }
-  el('p', 'sub', body, `Built by your ${data.language || ''} code on ${data.generated || 'an earlier run'}.`);
+  el('p', 'sub', textsBody, `Built by your ${data.language || ''} code on ${data.generated || 'an earlier run'}.`);
   if (data.error) {
-    const n = el('p', 'notice', body, 'Some measurements could not run: ' + data.error);
+    const n = el('p', 'notice', textsBody, 'Some measurements could not run: ' + data.error);
     n.style.borderColor = cv('--s2');
   }
 
-  // 2a. Growth chart
+  // Notes for the texts that come with the assignment (keyed by file name start).
+  const TEXT_NOTES = {
+    gadsby: {
+      why: 'These are chapter numbers. Gadsby’s chapters are headed with Roman numerals (I, II, III, …), ' +
+           'and from x on, most of them come alphabetically after the one before: x < xi < xii < xiii … ' +
+           'So the chapter headings, read in order, are sorted input hiding inside a novel.',
+    },
+    magnacarta: {
+      why: 'Nothing special about these words: they all start with "re", and they happened to first appear in ' +
+           'alphabetical order, so they stacked up in the same narrow gap between two earlier words.',
+      find: 'The Magna Carta has a more regular pattern too: its clauses are numbered (1), (2), (3) … ' +
+            'As words, "2" < "3" < … < "9" and "10" < "11" < … < "19", so each run of numbers lines up ' +
+            'the same way. Click one to see:',
+      words: ['9', '19', '29', '39', '49'],
+    },
+  };
+
+  // ── Section 1: real texts ─────────────────────────────────────────────────
+  if (data.texts && data.texts.length) {
+    el('p', 'sub', textsBody, 'Your insert() read each text word by word. Every dot is one unique word. ' +
+      'Hover the shape to see a word and the path a search takes to reach it; click to keep it highlighted.');
+    const tabs = el('div', 'btns', textsBody);
+    const tileBox = el('div', 'tiles', textsBody);
+    const canvas = el('canvas', '', textsBody);
+    canvas.style.cursor = 'pointer';
+    const read = el('div', 'readout', textsBody);
+    const spot = el('div', 'spot', textsBody);
+    el('h3', '', textsBody, 'Top 10 words');
+    el('p', 'sub', textsBody, 'Click a word to find it in the tree above.');
+    const bars = svgEl('svg', { role: 'img', 'aria-label': 'Bar chart of the ten most frequent words' }, textsBody);
+    let current = null, pinned = null, byWord = new Map();
+
+    const pathTo = i => { const p = []; while (i >= 0) { p.push(i); i = current.nodes[i][3]; } return p.reverse(); };
+
+    function drawShape(hoverIndex) {
+      const nodes = current.nodes, N = nodes.length;
+      const dpr = window.devicePixelRatio || 1;
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      canvas.width = w * dpr; canvas.height = h * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, w, h);
+      const pad = 12, maxD = Math.max(1, current.height);
+      const X = i => pad + (i + 0.5) / N * (w - 2 * pad);
+      const Y = d => pad + d / maxD * (h - 2 * pad);
+      ctx.strokeStyle = css('--edge'); ctx.lineWidth = 0.6;
+      ctx.beginPath();
+      nodes.forEach((n, i) => { if (n[3] >= 0) { ctx.moveTo(X(n[3]), Y(nodes[n[3]][2])); ctx.lineTo(X(i), Y(n[2])); } });
+      ctx.stroke();
+      ctx.fillStyle = css('--s1');
+      nodes.forEach((n, i) => { ctx.beginPath(); ctx.arc(X(i), Y(n[2]), N > 1500 ? 1.3 : 2, 0, 7); ctx.fill(); });
+      if (hoverIndex != null) {
+        const path = pathTo(hoverIndex);
+        ctx.strokeStyle = css('--s2'); ctx.lineWidth = 2.5; ctx.beginPath();
+        path.forEach((i, k) => k ? ctx.lineTo(X(i), Y(nodes[i][2])) : ctx.moveTo(X(i), Y(nodes[i][2])));
+        ctx.stroke();
+        ctx.fillStyle = css('--s2'); ctx.beginPath();
+        ctx.arc(X(hoverIndex), Y(nodes[hoverIndex][2]), 5, 0, 7); ctx.fill();
+      }
+    }
+    // The readout: the word, its count, and the search path (shortened when long).
+    function describe(i) {
+      read.textContent = '';
+      if (i == null) return;
+      const [w, c, d] = current.nodes[i];
+      read.appendChild(document.createTextNode(`"${w}" appears ${fmt(c)} time${c === 1 ? '' : 's'}, at depth ${d}: `));
+      el('b', '', read, `found in ${d + 1} comparison${d === 0 ? '' : 's'}`);
+      const words = pathTo(i).map(k => current.nodes[k][0]);
+      const shown = words.length > 12 ? [...words.slice(0, 3), '…', ...words.slice(-8)] : words;
+      el('div', 'sub', read, 'search path: ' + shown.join(' → ')).style.fontSize = '13px';
+    }
+    function show(i) { drawShape(i); describe(i); }
+    function pin(i) {
+      pinned = i;
+      show(i);
+      topBars();
+    }
+    function pinWord(word, scroll) {
+      const i = byWord.get(word);
+      if (i == null) return;
+      pin(i);
+      if (scroll) canvas.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    function wordButton(parent, word) {
+      const b = el('button', 'word', parent, word);
+      b.addEventListener('click', () => pinWord(word, true));
+      return b;
+    }
+
+    // The deepest branch: the longest run of steps in one direction on the way down.
+    function spotlight() {
+      spot.textContent = '';
+      const nodes = current.nodes;
+      if (!nodes.length) return;
+      const deepest = nodes.reduce((b, n, i) => n[2] > nodes[b][2] ? i : b, 0);
+      const path = pathTo(deepest);
+      let best = [0, 0];
+      for (let k = 0; k < path.length - 1;) {
+        const right = path[k + 1] > path[k];
+        let j = k;
+        while (j + 1 < path.length - 1 && (path[j + 2] > path[j + 1]) === right) j++;
+        if (j + 1 - k > best[1] - best[0]) best = [k, j + 1];
+        k = j + 1;
+      }
+      const run = path.slice(best[0], best[1] + 1);
+      const right = run.length > 1 && run[1] > run[0];
+      const note = TEXT_NOTES[Object.keys(TEXT_NOTES).find(k => current.name.startsWith(k))] || {};
+      el('h3', '', spot, 'The deepest branch');
+      el('p', '', spot, `The deepest word in this tree is "${nodes[deepest][0]}", ${fmt(nodes[deepest][2])} levels down. ` +
+        'Reading down a branch gives the order its words first appeared in the text: each word arrived after the one above it.');
+      if (run.length >= 6) {
+        el('p', '', spot, `Near the bottom, ${run.length} words in a row each went to the ${right ? 'right' : 'left'} ` +
+          `of the one before, adding a level every time:`);
+        const row = el('div', 'words', spot);
+        run.forEach((k, n) => {
+          if (n) el('span', 'arrow', row, '→');
+          wordButton(row, nodes[k][0]);
+        });
+        el('p', '', spot, 'Why would these words line up like that? Think about it, then try section 2 with the keys sorted.');
+        const det = el('details', '', spot);
+        el('summary', '', det, 'Show an explanation');
+        el('p', '', det, `Each of these words comes ${right ? 'later' : 'earlier'} in the alphabet than the one before it, ` +
+          `and it also appeared later in the text. So at every node on the way down it went the same way as the word ` +
+          `before it, then one step further, landing as its ${right ? 'right' : 'left'} child. That is exactly what ` +
+          `happens when you insert ${right ? 'sorted' : 'reverse-sorted'} keys: every new key adds a level.`);
+        if (note.why) el('p', '', det, note.why);
+      } else {
+        el('p', '', spot, 'This text has no long one-sided run: its words arrived in a mixed-up order, so the ' +
+          'tree stays fairly bushy. Compare it with gadsby.txt.');
+      }
+      if (note.find) {
+        const words = note.words.filter(w => byWord.has(w));
+        if (words.length) {
+          el('p', '', spot, note.find);
+          const row = el('div', 'words', spot);
+          words.forEach(w => wordButton(row, w));
+        }
+      }
+    }
+    function topBars() {
+      bars.textContent = '';
+      const rows = current.top, W = 760, rowH = 26, L = 90, R = 70;
+      const H = rows.length * rowH + 8;
+      bars.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      const max = Math.max(1, ...rows.map(r => r[1]));
+      const pinnedWord = pinned != null ? current.nodes[pinned][0] : null;
+      rows.forEach(([word, count], i) => {
+        const y = 4 + i * rowH, len = Math.max(2, count / max * (W - L - R));
+        const g = svgEl('g', { style: 'cursor:pointer' }, bars);
+        svgEl('rect', { x: 0, y, width: W, height: rowH, fill: 'transparent' }, g);
+        svgEl('text', { x: L - 10, y: y + 17, 'text-anchor': 'end', 'font-size': 13 }, g, word);
+        // 4px rounded data end, square at the baseline.
+        const th = 16, r = Math.min(4, len / 2), yy = y + (rowH - th) / 2;
+        svgEl('path', { d: `M${L} ${yy}H${L + len - r}Q${L + len} ${yy} ${L + len} ${yy + r}V${yy + th - r}` +
+          `Q${L + len} ${yy + th} ${L + len - r} ${yy + th}H${L}Z`, fill: cv(word === pinnedWord ? '--s2' : '--s1') }, g);
+        svgEl('text', { x: L + len + 8, y: y + 17, class: 'tick' }, g, fmt(count));
+        g.addEventListener('pointermove', evt => showTip(evt, word,
+          [[cv('--s1'), fmt(count), 'times in ' + current.name], [null, '', 'click to find it in the tree']]));
+        g.addEventListener('pointerleave', hideTip);
+        g.addEventListener('click', () => { hideTip(); pinWord(word, true); });
+      });
+    }
+    function select(textRow) {
+      current = textRow; pinned = null;
+      byWord = new Map(textRow.nodes.map((n, i) => [n[0], i]));
+      const deepest = textRow.nodes.reduce((best, n) => n[2] > best[2] ? n : best, textRow.nodes[0] || ['', 0, 0]);
+      [...tabs.children].forEach(b => b.classList.toggle('on', b.textContent === textRow.name));
+      tiles(tileBox, [
+        ['Words', fmt(textRow.total), `${fmt(textRow.unique)} unique`],
+        ['Height (reading order)', fmt(textRow.height), `average search ${fmt(textRow.avg, 1)}; deepest word "${deepest[0]}"`],
+        ['Best possible height', fmt(textRow.best), `average search ${fmt(textRow.best_avg, 1)}`],
+        ['If inserted alphabetically', textRow.alpha_height == null ? 'crash' : fmt(textRow.alpha_height),
+          textRow.alpha_height == null ? `it would be ${fmt(textRow.unique - 1)} tall: too deep to recurse`
+                                       : `average search ${fmt(textRow.alpha_avg, 1)}`],
+      ]);
+      show(null);
+      spotlight();
+      topBars();
+    }
+    const hovered = evt => {
+      const box = canvas.getBoundingClientRect(), N = current.nodes.length;
+      return Math.max(0, Math.min(N - 1, Math.floor((evt.clientX - box.left - 12) / (box.width - 24) * N)));
+    };
+    canvas.addEventListener('pointermove', evt => { if (current) show(hovered(evt)); });
+    canvas.addEventListener('click', evt => { if (current) pin(hovered(evt)); });
+    canvas.addEventListener('pointerleave', () => { if (current) show(pinned); });
+    window.addEventListener('resize', () => { if (current) drawShape(pinned); });
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (current) drawShape(pinned); });
+    for (const t of data.texts) el('button', '', tabs, t.name).addEventListener('click', () => select(t));
+    select(data.texts.find(t => t.name.startsWith('gadsby')) || data.texts[0]);
+  } else {
+    el('p', 'notice', textsBody, 'No text measurements yet: the texts need a working insert() and most-frequent method.');
+  }
+
+  // ── Section 3: what shape costs ───────────────────────────────────────────
+  // 3a. The two small trees
+  const toNodes = rows => rows.map(([w, c, d, p], i) => ({ label: w, x: i, depth: d, parent: p, index: i }));
+  if (data.small) {
+    el('h3', '', costsBody, 'Same 15 words, two orders');
+    el('p', 'sub', costsBody, 'Your insert(), given the same words alphabetically and then mixed up.');
+    const split = el('div', 'split', costsBody);
+    for (const [kind, title] of [['sorted', 'Alphabetical order'], ['shuffled', 'Mixed-up order']]) {
+      const s = data.small[kind];
+      if (!s) continue;
+      const box = el('div', '', split);
+      const h = s.nodes.reduce((m, r) => Math.max(m, r[2]), 0);
+      el('div', '', box, `${title}: height ${h}`).style.fontWeight = 600;
+      el('div', 'sub', box, s.order.join(', ')).style.fontSize = '12px';
+      const svg = svgEl('svg', { role: 'img', 'aria-label': title + ' tree' }, box);
+      drawTree(svg, toNodes(s.nodes), s.nodes.length, { width: 470, rowMax: 34, maxH: 520, fontSize: 10 });
+    }
+  }
+
+  // 3b. Growth chart
   if (data.growth && data.growth.length) {
-    el('h3', '', body, 'Search cost as the tree grows');
-    el('p', 'sub', body, 'Each line is the same words inserted in a different order, using your insert().');
-    const ctl = el('div', 'row', body);
+    el('h3', '', costsBody, 'Search cost as the tree grows');
+    el('p', 'sub', costsBody, 'Each line is the same words inserted in a different order, using your insert().');
+    const ctl = el('div', 'row', costsBody);
     const metricBtns = el('div', 'btns', ctl), scaleBtns = el('div', 'btns', ctl);
-    const host = el('div', '', body);
+    const host = el('div', '', costsBody);
     const svg = svgEl('svg', { role: 'img', 'aria-label': 'Line chart of search cost versus number of words' }, null);
     const sizes = [...new Set(data.growth.map(r => r.n))].sort((a, b) => a - b);
     const ORD = [['sorted', 'Sorted', '--s1'], ['nearly', 'Nearly sorted (5%)', '--s2'],
@@ -514,7 +740,9 @@
       b.addEventListener('click', () => { view.log = v === 'log'; draw(); });
     }
     draw();
-    const det = el('details', '', body);
+    el('p', 'sub', costsBody, 'The nearly sorted line can wobble: it depends on luck, namely which 5% of the words got ' +
+      'swapped. A different set of swaps can make the same size twice as deep, or half as deep.').style.fontSize = '13px';
+    const det = el('details', '', costsBody);
     el('summary', '', det, 'Show the numbers as a table');
     const table = el('table', '', det);
     const hr = el('tr', '', el('thead', '', table));
@@ -530,117 +758,12 @@
       }
     }
     if (data.crash) {
-      el('p', 'sub', body, `Crash test: inserting ${fmt(data.crash.n)} words in sorted order stopped with ${data.crash.error}. ` +
+      el('p', 'sub', costsBody, `Crash test: inserting ${fmt(data.crash.n)} words in sorted order stopped with ${data.crash.error}. ` +
         'A recursive insert needs one call per level, and a sorted tree has one level per word.');
     }
   }
-
-  // 2b. The two small trees
-  const toNodes = rows => rows.map(([w, c, d, p], i) => ({ label: w, x: i, depth: d, parent: p, index: i }));
-  if (data.small) {
-    el('h3', '', body, 'Same 15 words, two orders');
-    const split = el('div', 'split', body);
-    for (const [kind, title] of [['sorted', 'Alphabetical order'], ['shuffled', 'Mixed-up order']]) {
-      const s = data.small[kind];
-      if (!s) continue;
-      const box = el('div', '', split);
-      const h = s.nodes.reduce((m, r) => Math.max(m, r[2]), 0);
-      el('div', '', box, `${title}: height ${h}`).style.fontWeight = 600;
-      el('div', 'sub', box, s.order.join(', ')).style.fontSize = '12px';
-      const svg = svgEl('svg', { role: 'img', 'aria-label': title + ' tree' }, box);
-      drawTree(svg, toNodes(s.nodes), s.nodes.length, { width: 470, rowMax: 34, maxH: 520, fontSize: 10 });
-    }
-  }
-
-  // 2c. Real texts
-  if (data.texts && data.texts.length) {
-    el('h3', '', body, 'Real texts');
-    el('p', 'sub', body, 'Words inserted in reading order. Hover the shape to see any word and the path a search takes to reach it.');
-    const tabs = el('div', 'btns', body);
-    const tileBox = el('div', 'tiles', body);
-    const canvas = el('canvas', '', body);
-    const read = el('div', 'readout', body);
-    el('h3', '', body, 'Top 10 words');
-    const bars = svgEl('svg', { role: 'img', 'aria-label': 'Bar chart of the ten most frequent words' }, body);
-    let current = null;
-
-    function drawShape(textRow, hoverIndex) {
-      const nodes = textRow.nodes, N = nodes.length;
-      const dpr = window.devicePixelRatio || 1;
-      const w = canvas.clientWidth, h = canvas.clientHeight;
-      canvas.width = w * dpr; canvas.height = h * dpr;
-      const ctx = canvas.getContext('2d');
-      ctx.scale(dpr, dpr);
-      ctx.clearRect(0, 0, w, h);
-      const pad = 12, maxD = Math.max(1, textRow.height);
-      const X = i => pad + (i + 0.5) / N * (w - 2 * pad);
-      const Y = d => pad + d / maxD * (h - 2 * pad);
-      ctx.strokeStyle = css('--edge'); ctx.lineWidth = 0.6;
-      ctx.beginPath();
-      nodes.forEach((n, i) => { if (n[3] >= 0) { ctx.moveTo(X(n[3]), Y(nodes[n[3]][2])); ctx.lineTo(X(i), Y(n[2])); } });
-      ctx.stroke();
-      ctx.fillStyle = css('--s1');
-      nodes.forEach((n, i) => { ctx.beginPath(); ctx.arc(X(i), Y(n[2]), N > 1500 ? 1.3 : 2, 0, 7); ctx.fill(); });
-      if (hoverIndex != null) {
-        ctx.strokeStyle = css('--s2'); ctx.lineWidth = 2.5; ctx.beginPath();
-        let i = hoverIndex; ctx.moveTo(X(i), Y(nodes[i][2]));
-        while (nodes[i][3] >= 0) { i = nodes[i][3]; ctx.lineTo(X(i), Y(nodes[i][2])); }
-        ctx.stroke();
-        ctx.fillStyle = css('--s2'); ctx.beginPath();
-        ctx.arc(X(hoverIndex), Y(nodes[hoverIndex][2]), 5, 0, 7); ctx.fill();
-      }
-    }
-    function topBars(textRow) {
-      bars.textContent = '';
-      const rows = textRow.top, W = 760, rowH = 26, L = 90, R = 70;
-      const H = rows.length * rowH + 8;
-      bars.setAttribute('viewBox', `0 0 ${W} ${H}`);
-      const max = Math.max(1, ...rows.map(r => r[1]));
-      rows.forEach(([word, count], i) => {
-        const y = 4 + i * rowH, len = Math.max(2, count / max * (W - L - R));
-        const g = svgEl('g', {}, bars);
-        svgEl('rect', { x: 0, y, width: W, height: rowH, fill: 'transparent' }, g);
-        svgEl('text', { x: L - 10, y: y + 17, 'text-anchor': 'end', 'font-size': 13 }, g, word);
-        // 4px rounded data end, square at the baseline.
-        const th = 16, r = Math.min(4, len / 2), yy = y + (rowH - th) / 2;
-        svgEl('path', { d: `M${L} ${yy}H${L + len - r}Q${L + len} ${yy} ${L + len} ${yy + r}V${yy + th - r}` +
-          `Q${L + len} ${yy + th} ${L + len - r} ${yy + th}H${L}Z`, fill: cv('--s1') }, g);
-        svgEl('text', { x: L + len + 8, y: y + 17, class: 'tick' }, g, fmt(count));
-        g.addEventListener('pointermove', evt => showTip(evt, word, [[cv('--s1'), fmt(count), 'times in ' + textRow.name]]));
-        g.addEventListener('pointerleave', hideTip);
-      });
-    }
-    function select(textRow) {
-      current = textRow;
-      const deepest = textRow.nodes.reduce((best, n) => n[2] > best[2] ? n : best, textRow.nodes[0] || ['', 0, 0]);
-      [...tabs.children].forEach(b => b.classList.toggle('on', b.textContent === textRow.name));
-      tiles(tileBox, [
-        ['Words', fmt(textRow.total), `${fmt(textRow.unique)} unique`],
-        ['Height (reading order)', fmt(textRow.height), `average search ${fmt(textRow.avg, 1)}; deepest word "${deepest[0]}"`],
-        ['Best possible height', fmt(textRow.best), `average search ${fmt(textRow.best_avg, 1)}`],
-        ['If inserted alphabetically', textRow.alpha_height == null ? 'crash' : fmt(textRow.alpha_height),
-          textRow.alpha_height == null ? `it would be ${fmt(textRow.unique - 1)} tall: too deep to recurse`
-                                       : `average search ${fmt(textRow.alpha_avg, 1)}`],
-      ]);
-      read.textContent = '';
-      drawShape(textRow, null);
-      topBars(textRow);
-    }
-    canvas.addEventListener('pointermove', evt => {
-      if (!current) return;
-      const box = canvas.getBoundingClientRect(), N = current.nodes.length;
-      const i = Math.max(0, Math.min(N - 1, Math.floor((evt.clientX - box.left - 12) / (box.width - 24) * N)));
-      const [w, c, d] = current.nodes[i];
-      drawShape(current, i);
-      read.textContent = '';
-      read.appendChild(document.createTextNode(`"${w}" appears ${fmt(c)} time${c === 1 ? '' : 's'}, at depth ${d}: `));
-      el('b', '', read, `found in ${d + 1} comparison${d === 0 ? '' : 's'}`);
-    });
-    canvas.addEventListener('pointerleave', () => { if (current) { drawShape(current, null); read.textContent = ''; } });
-    window.addEventListener('resize', () => { if (current) drawShape(current, null); });
-    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (current) drawShape(current, null); });
-    for (const t of data.texts) el('button', '', tabs, t.name).addEventListener('click', () => select(t));
-    select(data.texts.find(t => t.name.startsWith('gadsby')) || data.texts[0]);
+  if (!data.small && !(data.growth && data.growth.length)) {
+    el('p', 'notice', costsBody, 'No measurements yet: these need a working insert().');
   }
 })();
 </script>

@@ -279,9 +279,36 @@ pub fn run_group(title: &str, group: &str) -> Tally {
             )
         );
     } else {
+        let mut seen_hints = std::collections::HashSet::new();
         for (color, text) in details {
+            let text = drop_repeated_hints(&text, &mut seen_hints);
             println!("{}", paint(&format!("  {text}"), color));
         }
     }
     tally
+}
+
+/// Remove hint lines (and their more-indented continuation lines) that this
+/// group has already shown, so each hint appears once.
+fn drop_repeated_hints(message: &str, seen: &mut std::collections::HashSet<String>) -> String {
+    let indent = |line: &str| line.len() - line.trim_start().len();
+    let lines: Vec<&str> = message.split('\n').collect();
+    let mut kept = Vec::new();
+    let mut i = 0;
+    while i < lines.len() {
+        if lines[i].trim_start().starts_with("hint:") {
+            let start = i;
+            while i + 1 < lines.len() && indent(lines[i + 1]) > indent(lines[start]) {
+                i += 1;
+            }
+            let block = lines[start..=i].join("\n");
+            if seen.insert(block.clone()) {
+                kept.push(block);
+            }
+        } else {
+            kept.push(lines[i].to_string());
+        }
+        i += 1;
+    }
+    kept.join("\n")
 }

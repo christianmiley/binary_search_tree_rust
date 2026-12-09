@@ -27,6 +27,10 @@
 //!  compile and the tests report "not implemented yet". The tests build their
 //!  own trees, so the search tests work even before insert() does.
 //!
+//!  Fill in the function bodies, but keep every `fn` line exactly as it is: the
+//!  tests call these functions as declared. If a compiler error points into
+//!  src/checks or src/bin (files you don't edit), a `fn` line was changed.
+//!
 //!  CHECKING YOUR WORK
 //!    cargo run                     quick demo (src/main.rs)
 //!    cargo run --bin test_runner   full guided tests, then the tree experiments
@@ -39,9 +43,11 @@
 //!    References and borrowing:     https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html
 //! ============================================================================
 
-// This line hides "unused" warnings while the todo!()s are still here.
-// Delete it when you finish, then fix any warnings that appear.
-#![allow(unused)]
+// This line hides warnings about unused variables while the todo!()s are still
+// here. Rust still warns about helpers that nothing calls yet ("never used"):
+// that warning is a to-do list, and it shrinks as you connect each helper.
+// Delete this line when you finish, then fix any warnings that appear.
+#![allow(unused_variables, unused_imports, unused_mut)]
 
 use std::cmp::Ordering;
 
@@ -168,7 +174,8 @@ impl Bst {
     }
 
     /// Recursive helper for search. Same shape as insert_recursive, but it only
-    /// reads the tree, so it takes `&Option<...>` (not `&mut`).
+    /// reads the tree, so it takes `&Option<...>` (not `&mut`): recurse with
+    /// `&current.left`, not `&mut current.left`.
     ///   None → 0      Some(current) → go left, go right, or return current.count
     fn search_recursive(node: &Option<Box<BstNode>>, word: &str) -> usize {
         todo!()
@@ -208,6 +215,7 @@ impl Bst {
     }
 
     /// The n most frequent words: top_n of this tree's inorder() pairs.
+    /// top_n (below) is a plain function, not a method: call it as `top_n(...)`.
     pub fn most_frequent(&self, n: usize) -> Vec<(String, usize)> {
         // TODO: one line, using two functions you already wrote
         todo!()
@@ -227,4 +235,17 @@ impl Bst {
 /// A tuple's second item is `.1`, so compare counts with `b.1.cmp(&a.1)`.
 pub fn top_n(mut pairs: Vec<(String, usize)>, n: usize) -> Vec<(String, usize)> {
     todo!()
+}
+
+// ── Pre-written: signature check ─────────────────────────────────────────────
+// The tests call your functions exactly as declared above. If the compiler
+// points HERE, one of the `fn` lines above was changed: change it back.
+#[allow(dead_code)]
+fn signature_check() {
+    let _: fn(&mut Bst, &str) = Bst::insert;
+    let _: fn(&Bst, &str) -> usize = Bst::search;
+    let _: fn(&Bst) -> Vec<(String, usize)> = Bst::inorder;
+    let _: fn(&Bst) -> i32 = Bst::height;
+    let _: fn(&Bst, usize) -> Vec<(String, usize)> = Bst::most_frequent;
+    let _: fn(Vec<(String, usize)>, usize) -> Vec<(String, usize)> = top_n;
 }

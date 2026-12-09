@@ -470,6 +470,9 @@ pub fn shape_experiment(data: &mut Data) {
             .collect();
         println!("{:>7} | {}", commas(size), cells.join(" | "));
     }
+    println!("\nNearly sorted depends on luck: which 5% of the words got swapped. A different");
+    println!("set of swaps can make the same size twice as deep, or half as deep, so that");
+    println!("column doesn't climb smoothly like the others.");
 
     println!(
         "{}",

@@ -52,12 +52,15 @@ fn run() {
     if cfg!(feature = "solution") {
         println!("INSTRUCTOR MODE: testing instructor/bst_solution.rs instead of src/bst.rs");
     }
+    ui::warn_changed_files();
     ui::header("1", "Isolated method correctness");
     println!("Every method group runs even if an earlier group fails.");
-    println!("Read each group before continuing. Public methods and their helpers are one task.");
+    println!("Read any group that needs work before continuing. Public methods and their helpers are one task.");
     let mut results = Vec::new();
     for (index, name) in cases::CORE_GROUPS.iter().enumerate() {
-        if index > 0 && !ui::pause(&format!("{name} correctness tests")) {
+        // Pause only after a group that needs work: a passing group is one line.
+        let previous_ok = results.last().map_or(true, |(_, t): &(&str, Tally)| t.ok());
+        if index > 0 && !previous_ok && !ui::pause(&format!("{name} correctness tests")) {
             summary(&results);
             println!("Stopped early. Correctness is incomplete; later phases have not run.");
             return;
@@ -131,8 +134,10 @@ fn run() {
                 }
             }
             _ => {
-                println!("The explorer is a web page. Section 1 lets you build trees yourself;");
-                println!("section 2 shows the trees YOUR code built in this run.");
+                println!(
+                    "The explorer is a web page. It starts with the trees YOUR code built from the"
+                );
+                println!("texts, then lets you build trees yourself to see why some branches got so deep.");
                 experiments::collect_all(&mut data);
                 if ui::interactive() {
                     experiments::open_explorer(&data, None);

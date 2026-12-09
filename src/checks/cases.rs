@@ -206,7 +206,13 @@ fn tree_differences(got: &Snapshot, expected: &Snapshot) -> Vec<String> {
     lines
 }
 
-fn expect_tree(tree: &Bst, rows: Vec<(String, String, usize)>, detail: &str) -> Result<(), String> {
+/// `repeats`: the test inserted a word that was already in the tree.
+fn expect_tree(
+    tree: &Bst,
+    rows: Vec<(String, String, usize)>,
+    detail: &str,
+    repeats: bool,
+) -> Result<(), String> {
     let got = snapshot(tree)?;
     let size = rows.len();
     let mut lines = tree_differences(&got, &(rows, size));
@@ -215,6 +221,12 @@ fn expect_tree(tree: &Bst, rows: Vec<(String, String, usize)>, detail: &str) -> 
     }
     if got.0.is_empty() && size > 0 {
         lines.push("hint: the tree is still empty; is the new node stored in self.root?".into());
+    }
+    if repeats && got.1 > size {
+        lines.push(
+            "hint: size went up for a word that was already in the tree; only a NEW node should add 1"
+                .into(),
+        );
     }
     Err(format!("{detail}\n    {}", lines.join("\n    ")))
 }
@@ -268,10 +280,14 @@ fn insert_cases() -> Vec<Case> {
             for w in &words {
                 tree.insert(w);
             }
+            let mut unique = words.clone();
+            unique.sort();
+            unique.dedup();
             expect_tree(
                 &tree,
                 expected.clone(),
                 "Stored nodes, counts, links, and size",
+                unique.len() < words.len(),
             )
         }
     }
@@ -314,7 +330,12 @@ fn insert_cases() -> Vec<Case> {
                     })
                     .collect();
                 tree.insert(word);
-                expect_tree(&tree, expected, "Stored nodes, counts, links, and size")
+                expect_tree(
+                    &tree,
+                    expected,
+                    "Stored nodes, counts, links, and size",
+                    true,
+                )
             },
         ));
     }
@@ -333,6 +354,7 @@ fn insert_cases() -> Vec<Case> {
                 &tree,
                 expected,
                 "New node placement; existing nodes preserved",
+                false,
             )
         }));
     }
@@ -400,7 +422,15 @@ fn inorder_cases() -> Vec<Case> {
         .map(|(kind, expected)| {
             case(format!("{kind} tree"), move || {
                 let tree = fixture(kind);
-                equal(tree.inorder(), expected.clone(), "inorder() first call")?;
+                let got = tree.inorder();
+                if got.is_empty() && !expected.is_empty() {
+                    return equal(got, expected.clone(), "inorder() first call").map_err(|e| {
+                        format!(
+                            "{e}\n    hint: an empty list. Does inorder() call Self::inorder_recursive(&self.root, &mut result)?"
+                        )
+                    });
+                }
+                equal(got, expected.clone(), "inorder() first call")?;
                 equal(
                     tree.inorder(),
                     expected.clone(),

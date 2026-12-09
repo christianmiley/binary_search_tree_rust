@@ -13,6 +13,58 @@ pub fn configure(args: &[String]) {
     NO_PAUSE.store(args.iter().any(|a| a == "--no-pause"), Ordering::Relaxed);
 }
 
+/// Files that came with the assignment; the tests rely on them.
+const PROVIDED: [&str; 5] = [
+    "src/checks",
+    "src/bin",
+    "src/lib.rs",
+    "Cargo.toml",
+    "explorer/bst_explorer.html",
+];
+
+/// If git is available, point out provided files that have been edited.
+pub fn warn_changed_files() {
+    let Ok(out) = std::process::Command::new("git")
+        .args(["status", "--porcelain", "--"])
+        .args(PROVIDED)
+        .current_dir(super::PROJECT_DIR)
+        .stderr(std::process::Stdio::null())
+        .output()
+    else {
+        return;
+    };
+    let text = String::from_utf8_lossy(&out.stdout);
+    let changed: Vec<&str> = text
+        .lines()
+        .filter(|l| l.len() > 3)
+        .map(|l| l[3..].trim())
+        .collect();
+    if !out.status.success() || changed.is_empty() {
+        return;
+    }
+    println!(
+        "{}",
+        paint(
+            "\nNote: these files came with the assignment and the tests rely on them,",
+            Color::Yellow
+        )
+    );
+    println!("{}", paint("but they have been changed:", Color::Yellow));
+    for name in &changed {
+        println!("{}", paint(&format!("    {name}"), Color::Yellow));
+    }
+    println!(
+        "{}",
+        paint(
+            &format!(
+                "If you did not mean to change them, undo it with:  git restore {}",
+                changed.join(" ")
+            ),
+            Color::Yellow
+        )
+    );
+}
+
 pub fn interactive() -> bool {
     !NO_PAUSE.load(Ordering::Relaxed)
 }
