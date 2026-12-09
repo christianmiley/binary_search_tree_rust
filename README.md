@@ -160,8 +160,8 @@ Stage 4 is worth pausing on. When 15 words inserted alphabetically make a tree 1
 
 `cargo run --bin explore` rebuilds the explorer from your latest code and opens it in your browser (or open `explorer/bst_explorer.html` yourself). It has three parts:
 
-- **What your code built:** the tree your `insert()` built from each real text. Hover or click its shape to see any word and the path a search takes to reach it, or click one of the top words to find it. Then look at the deepest branch: which words ended up down there, and why?
-- **Why so deep? Build a tree:** choose how many keys and how shuffled they are, play the insertions one at a time, and click any node to watch a search find it. The chart below shows how height drops as you shuffle more.
+- **Word Frequency BSTs:** the tree your `insert()` built from each real text. Hover or click its shape to see any word and the path a search takes to reach it, or click one of the top words to find it. Click the Height tile to highlight the deepest branch (look for the warning sign on gadsby.txt).
+- **Why so deep? Build a tree:** choose how many keys and how sorted they are, drag the numbers to change the insertion order, and click any node to watch a search find it. The chart below shows how height grows as the keys get more sorted.
 - **What shape costs:** your `insert()` building the same words sorted, nearly sorted and shuffled, from 15 words up to 6,400, plus the crash test.
 
 ---
