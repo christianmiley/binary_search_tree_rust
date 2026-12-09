@@ -927,6 +927,68 @@ pub fn write_explorer_data(data: &Data, error: Option<&str>) -> std::io::Result<
     Ok(path)
 }
 
+/// "file:///C:/Users/..." for a local path, with unusual characters %-encoded.
+fn file_uri(path: &Path) -> String {
+    let text = path.to_string_lossy().replace('\\', "/");
+    let mut uri = String::from(if text.starts_with('/') {
+        "file://"
+    } else {
+        "file:///"
+    });
+    for byte in text.bytes() {
+        if byte.is_ascii_alphanumeric() || b"-._~/:".contains(&byte) {
+            uri.push(byte as char);
+        } else {
+            uri.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    uri
+}
+
+/// One value from the Windows registry, using the built-in `reg` command.
+fn registry_value(key: &str, value: Option<&str>) -> Option<String> {
+    let mut command = Command::new("reg");
+    command.args(["query", key]);
+    match value {
+        Some(name) => command.args(["/v", name]),
+        None => command.arg("/ve"),
+    };
+    let out = command.stderr(Stdio::null()).output().ok()?;
+    let text = String::from_utf8_lossy(&out.stdout).to_string();
+    let line = text.lines().find(|l| l.contains("REG_SZ"))?;
+    Some(line.split_once("REG_SZ")?.1.trim().to_string())
+}
+
+/// Windows only: open the page with the default web browser. Opening the .html
+/// file directly would use whatever app opens .html files, often a code editor.
+fn open_with_default_browser(page: &Path) -> bool {
+    let choice =
+        r"HKCU\Software\Microsoft\Windows\Shell\Associations\UrlAssociations\http\UserChoice";
+    let Some(prog_id) = registry_value(choice, Some("ProgId")) else {
+        return false;
+    };
+    let Some(command) = registry_value(&format!(r"HKCR\{prog_id}\shell\open\command"), None) else {
+        return false;
+    };
+    // e.g.  "C:\...\chrome.exe" --single-argument %1
+    let (exe, rest) = match command.strip_prefix('"').and_then(|c| c.split_once('"')) {
+        Some((exe, rest)) => (exe.to_string(), rest.to_string()),
+        None => match command.split_once(' ') {
+            Some((exe, rest)) => (exe.to_string(), rest.to_string()),
+            None => (command.clone(), String::new()),
+        },
+    };
+    if !rest.contains("%1") {
+        return false;
+    }
+    let uri = file_uri(page);
+    let args: Vec<String> = rest
+        .split_whitespace()
+        .map(|a| a.trim_matches('"').replace("%1", &uri))
+        .collect();
+    Command::new(exe).args(args).spawn().is_ok()
+}
+
 pub fn open_explorer(data: &Data, error: Option<&str>) {
     if let Err(e) = write_explorer_data(data, error) {
         println!("Could not write explorer/your_trees.js: {e}");
@@ -939,7 +1001,7 @@ pub fn open_explorer(data: &Data, error: Option<&str>) {
         return;
     }
     let opened = if cfg!(target_os = "windows") {
-        Command::new("explorer").arg(&page).spawn().is_ok()
+        open_with_default_browser(&page) || Command::new("explorer").arg(&page).spawn().is_ok()
     } else if cfg!(target_os = "macos") {
         Command::new("open").arg(&page).spawn().is_ok()
     } else {
